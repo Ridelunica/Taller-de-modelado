@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="slides-format" content="viewport">
+  <title>Taller de Modelado Digital III</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-bg: #f7f4ee;
+      --color-bg-deep: #ece6d8;
+      --color-surface: #ffffff;
+      --color-text: #1f2937;
+      --color-text-secondary: #475569;
+      --color-text-muted: #64748b;
+      --color-accent-1: #f97316;
+      --color-accent-2: #fb923c;
+      --color-accent-3: #2563eb;
+      --color-glass-bg: rgba(255,255,255,0.78);
+      --color-glass-border: rgba(15,23,42,0.08);
+      --color-vignette: rgba(0,0,0,0.06);
+      --font-display: 'Playfair Display', serif;
+      --font-body: 'Inter', sans-serif;
+    }
+  </style>
+  <style>
+    :root { --color-bg: #f7f4ee; --color-text: #1f2937; --glow-color-rgb: 249,115,22; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { background: var(--color-bg); margin: 0; }
+    body { font-family: var(--font-body); color: var(--color-text); overflow: hidden; height: 100vh; width: 100vw; }
+    .deck { width: 100vw; height: 100vh; position: relative; }
+    .slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--color-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transform: scale(0.95); transition: opacity 0.7s ease, transform 0.7s ease; pointer-events: none; overflow: hidden; }
+    .slide.active { opacity: 1; transform: scale(1); pointer-events: all; }
+    .slide > .content { position: relative; z-index: 2; width: 100%; max-width: 1180px; padding: clamp(1.5rem, 4vw, 3.5rem); }
+    .nav-controls { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; z-index: 100; background: rgba(255,255,255,0.72); backdrop-filter: blur(10px); padding: 10px 24px; border-radius: 40px; border: 1px solid rgba(15,23,42,0.08); }
+    .nav-btn { width: 40px; height: 40px; border: none; background: rgba(255,255,255,0.8); color: #f97316; border-radius: 50%; font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.3s; }
+    .nav-btn:hover { background: rgba(251,146,60,0.2); }
+    .slide-dots { display: flex; gap: 8px; }
+    .slide-dots .dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(15,23,42,0.15); cursor: pointer; transition: background 0.3s, transform 0.3s; }
+    .slide-dots .dot.active { background: #f97316; transform: scale(1.25); }
+    .slide-counter { font-size: 0.82rem; color: #64748b; min-width: 46px; text-align: center; }
+    .reveal { opacity: 0; transform: translateY(20px); }
+    .gradient-mesh { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+    .blob { position: absolute; border-radius: 50%; filter: blur(80px); animation: float-slow 12s ease-in-out infinite; }
+    .blob:nth-child(2) { animation: float-drift 14s ease-in-out infinite; }
+    .blob:nth-child(3) { animation: float-slow 18s ease-in-out infinite reverse; }
+    @keyframes float-slow { 0% { transform: translate(0,0) scale(1);} 25% { transform: translate(50px,-40px) scale(1.08);} 50% { transform: translate(-30px,30px) scale(0.94);} 75% { transform: translate(40px,20px) scale(1.05);} 100% { transform: translate(0,0) scale(1);} }
+    @keyframes float-drift { 0% { transform: translate(0,0) scale(1) rotate(0deg);} 33% { transform: translate(-50px,-50px) scale(1.12) rotate(3deg);} 66% { transform: translate(30px,35px) scale(0.9) rotate(-2deg);} 100% { transform: translate(0,0) scale(1) rotate(0deg);} }
+    @keyframes float { 0%,100% { transform: translateY(0);} 50% { transform: translateY(-12px);} }
+    .slide::before { content:''; position:absolute; inset:0; z-index:1; pointer-events:none; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); background-repeat: repeat; background-size: 256px 256px; opacity: 0.02; mix-blend-mode: multiply; }
+    .slide::after { content:''; position:absolute; inset:0; z-index:1; pointer-events:none; background: radial-gradient(ellipse at center, transparent 52%, var(--color-vignette) 100%); }
+    .text-glow { text-shadow: 0 0 20px rgba(var(--glow-color-rgb), 0.18); }
+    .card { background: rgba(255,255,255,0.84); border: 1px solid rgba(15,23,42,0.08); border-radius: 24px; box-shadow: 0 14px 34px rgba(15,23,42,0.08); }
+    .mini-card { background: rgba(255,255,255,0.9); border: 1px solid rgba(15,23,42,0.08); border-radius: 18px; box-shadow: 0 8px 24px rgba(15,23,42,0.06); }
+    .accent-line { height: 4px; width: 72px; border-radius: 999px; background: linear-gradient(90deg, #f97316, #2563eb); }
+    .timeline-line { position:absolute; left: 18px; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg,#f97316,#2563eb); border-radius: 999px; }
+    .timeline-dot { width: 16px; height: 16px; border-radius: 50%; background: #f97316; box-shadow: 0 0 0 6px rgba(249,115,22,0.15); position: relative; z-index: 2; }
+    .bar-track { background: rgba(148,163,184,0.18); border-radius: 999px; height: 16px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg,#f97316,#2563eb); width: 0; }
+    .malla-box { background: linear-gradient(135deg, rgba(37,99,235,0.1), rgba(249,115,22,0.12)); border: 1px solid rgba(37,99,235,0.16); }
+    .section-pill { display:inline-flex; align-items:center; gap:.5rem; padding:.45rem .9rem; border-radius:999px; background: rgba(37,99,235,.08); color:#1d4ed8; font-size:.78rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; } }
+  </style>
+</head>
+<body>
+<div class="mouse-spotlight" style="position:fixed;inset:0;z-index:99;pointer-events:none;"></div>
+<div class="deck">
+
+  <div class="slide active" data-slide="1">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:460px;height:460px;top:-120px;right:-90px;background:#f97316;opacity:.14"></div>
+      <div class="blob" style="width:320px;height:320px;bottom:-90px;left:-60px;background:#2563eb;opacity:.12"></div>
+      <div class="blob" style="width:240px;height:240px;top:42%;left:18%;background:#fb923c;opacity:.10"></div>
+    </div>
+    <canvas class="particle-canvas" style="position:absolute;inset:0;z-index:1;"></canvas>
+    <div class="content text-center">
+      <div class="reveal text-[88px] mb-4 animate-[float_3s_ease-in-out_infinite]">🧩</div>
+      <p class="reveal text-[0.9rem] uppercase tracking-[0.35em] text-text-muted mb-4">Arte Digital y Animación · Sexto Semestre</p>
+      <h1 class="reveal font-display text-[clamp(2.8rem,6vw,5.1rem)] font-black bg-linear-to-r from-accent-1 via-accent-3 to-accent-2 bg-clip-text text-transparent tracking-tight leading-none mb-5">Taller de Modelado Digital III</h1>
+      <p class="reveal mx-auto max-w-3xl text-[clamp(1rem,1.7vw,1.35rem)] text-text-secondary leading-relaxed">Asignatura orientada al Motion Design, la dirección de arte y la producción de piezas 3D publicitarias con enfoque técnico, conceptual y profesional.</p>
+      <div class="reveal mt-8 flex justify-center gap-4 flex-wrap text-sm text-text-secondary">
+        <span class="mini-card px-4 py-2">Docente: Ricardo Antonio Delgadillo García</span>
+        <span class="mini-card px-4 py-2">5 créditos</span>
+        <span class="mini-card px-4 py-2">II Semestre 2026</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide" data-slide="2">
+    <div class="gradient-mesh">
+      <div class="blob" style="width:330px;height:330px;top:-80px;right:-60px;background:#f97316;opacity:.08"></div>
+      <div class="blob" style="width:240px;height:240px;bottom:-70px;left:-50px;background:#2563eb;opacity:.07"></div>
+    </div>
+    <div class="content">
+      <div class="section-pill reveal">Ruta académica</div>
+      <h2 class="reveal font-display text-[clamp(2rem,4vw,3.2rem)] font-bold mt-4">¿Dónde se ubica la asignatura?</h2>
+      <div class="accent-line reveal mt-4 mb-6"></div>
+      <div class="grid grid-cols-2 gap-8 items-center mt-6">
+        <div class="card p-8 reveal">
+          <h3 class="text-2xl font-bold mb-4 text-accent-3">Trayectoria en la malla</h3>
+          <p class="text-text-secondary leading-relaxed mb-4">Taller de Modelado Digital III se cursa en tercer año, sexto semestre, y da continuidad a los talleres de modelado I y II dentro del eje de animación digital y modelado tridimensional.</p>
+          <ul class="space-y-3 text-text-secondary">
+            <li>• Consolida competencias previas de modelado orgánico y hard surface.</li>
+            <li>• Se articula con asignaturas del eje de animación, branding y producción visual.</li>
+            <li>• Prepara el paso hacia experiencias más complejas como Taller de Modelado IV y proyectos integradores.</li>
+          </ul>
+        </div>
+        <div class="malla-box rounded-[28px] p-8 reveal">
+          <div class="grid grid-cols-2 gap-4">
+            <div class="mini-card p-4"><p class="text-xs uppercase tracking-widest text-text-muted">Precede</p><p class="font-bold mt-2">Taller de Modelado Digital II</p></div>
+            <div class="mini-card p-4"><p class="text-xs uppercase tracking-widest text-text-muted">Continúa hacia</p><p class="font-bold mt-2">Taller de Modelado Digital IV</p></div>
+            <div class="mini-card p-4 col-span-2"><p class="text-xs uppercase tracking-widest text-text-muted">Ubicación</p><p class="font-bold mt-2">Licenciatura en Arte Digital y Animación · Plan 2021 · Semestre VI</p></div>
+            <div class="mini-card p-4 col-span-2"><p class="text-xs uppercase tracking-widest text-text-muted">Enfoque</p><p class="font-bold mt-2">Motion Design, dirección de arte, producto publicitario e integración CGI</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide" data-slide="3">
+    <div class="gradient-mesh"><div class="blob" style="width:300px;height:300px;top:-60px;right:-60px;background:#2563eb;opacity:.08"></div><div class="blob" style="width:220px;height:220px;bottom:-50px;left:-50px;background:#f97316;opacity:.08"></div></div>
+    <div class="content">
+      <div class="section-pill reveal">Sentido de la materia</div>
+      <h2 class="reveal font-display text-[clamp(2rem,4vw,3rem)] font-bold mt-4">¿Qué aprenderemos en este curso?</h2>
+      <div class="grid grid-cols-2 gap-8 mt-8">
+        <div class="card p-8 reveal">
+          <h3 class="text-2xl font-bold mb-4">Propósito central</h3>
+          <p class="text-text-secondary leading-relaxed">La asignatura fortalece la creación de gráficos 3D de mediana y alta complejidad orientados al Motion Design y la publicidad digital. El estudiante pasa de modelar objetos aislados a resolver piezas con intención narrativa, estética y comercial.</p>
+        </div>
+        <div class="card p-8 reveal">
+          <h3 class="text-2xl font-bold mb-4">Lo diferencial</h3>
+          <p class="text-text-secondary leading-relaxed">A diferencia de los talleres anteriores, aquí se trabaja con dirección de arte, key visuals, bodegones CGI, lettering 3D y modelado de producto para piezas promocionales. Cada ejercicio se desarrolla desde el brief hasta el render final.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide" data-slide="4">
+    <div class="gradient-mesh"><div class="blob" style="width:320px;height:320px;top:-90px;right:-80px;background:#fb923c;opacity:.07"></div><div class="blob" style="width:220px;height:220px;bottom:-50px;left:-40px;background:#2563eb;opacity:.07"></div></div>
+    <div class="content">
+      <div class="section-pill reveal">Punto de partida</div>
+      <h2 class="reveal font-display text-[clamp(2rem,4vw,3rem)] font-bold mt-4">Conocimientos previos esperados</h2>
+      <div class="grid grid-cols-2 gap-6 mt-8">
+        <div class="mini-card p-6 reveal"><h3 class="font-bold text-xl mb-3">Modelado 3D</h3><p class="text-text-secondary">Dominio básico-intermedio de modelado orgánico y hard surface.</p></div>
+        <div class="mini-card p-6 reveal"><h3 class="font-bold text-xl mb-3">Diseño visual</h3><p class="text-text-secondary">Principios de composición, narrativa visual, psicología del color y tipografía.</p></div>
+        <div class="mini-card p-6 reveal"><h3 class="font-bold text-xl mb-3">Observación y referencia</h3><p class="text-text-secondary">Capacidad para analizar formas, materiales, iluminación y referentes gráficos.</p></div>
+        <div class="mini-card p-6 reveal"><h3 class="font-bold text-xl mb-3">Hábitos de producción</h3><p class="text-text-secondary">Orden de archivos, trabajo por capas/escena, investigación y autoaprendizaje.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide" data-slide="5">
+    <div class="gradient-mesh"><div class="blob" style="width:360px;height:360px;top:-90px;right:-70px;background:#2563eb;opacity:.08"></div><div class="blob" style="width:220px;height:220px;bottom:-50px;left:-40px;background:#f97316;opacity:.07"></div></div>
+    <canvas class="particle-canvas-ambient" style="position:absolute;inset:0;z-index:1;"></canvas>
+    <div class="content">
+      <div class="section-pill reveal">Competencias</div>
+      <h2 class="reveal font-display text-[clamp(2rem,4vw,3rem)] font-bold mt-4">Capacidades que vamos a desarrollar</h2>
+      <div class="grid grid-cols-3 gap-6 mt-8">
+        <div class="card p-7 reveal"><div class="text-4xl mb-4">🎯</div><h3 class="font-bold text-xl mb-3">Dirección de arte</h3><p class="text-text-secondary">Traducir un brief en decisiones visuales coherentes: concepto, estilo, composición, color y ambientación.</p></div>
+        <div class="card p-7 reveal"><div class="text-4xl mb-4">🧱</div><h3 class="font-bold text-xl mb-3">Modelado avanzado</h3><p class="text-text-secondary">Resolver objetos, letras y productos mediante procesos de blocking, refinamiento, polish y presentación final.</p></div>
+        <div class="card p-7 reveal"><div class="text-4xl mb-4">💡</div><h3 class="font-bold text-xl mb-3">Pensamiento profesional</h3><p class="text-text-secondary">Comunicar ideas, investigar referentes, recibir feedback y sostener procesos de mejora continua.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide" data-slide="6">
+    <div class="gradient-mesh"><div class="blob" style="width:300px;height:300px;top:-70px;right:-70px;background:#f97316;opacity:.08"></div><div class="blob" style="width:200px;height:200px;bottom:-40px;left:-50px;background:#2563eb;opacity:.06"></div></div>
+    <div class="content">
+      <div class="section-pill reveal">Unidades</div>
+      <h2 class="reveal font-display text-[clamp(2rem,4vw,3rem)] font-bold mt-4">Recorrido temático del semestre</h2>
+      <div class="grid grid-cols-2 gap-6 mt-8">
+        <div class="card p-7 reveal"><p class="text-sm uppercase tracking-[0.18em] text-accent-3 font-bold">Unidad I</p><h3 class="text-2xl font-bold mt-3 mb-3">3D Advertising</h3><p class="text-text-secondary">Dirección de arte, key visuals, modelado orgánico y hard surface, motor físico y shading básico.</p></div>
+        <div class="card p-7 reveal"><p class="text-sm uppercase tracking-[0.18em] text-accent-3 font-bold">Unidad II</p><h3 class="text-2xl font-bold mt-3 mb-3">Bodegón CGI</h3><p class="text-text-secondary">Concepto, abstracción, composición avanzada, simulación de telas y shaders de cristales, fur y emisivos.</p></div>
+        <div class="card p-7 reveal"><p class="text-sm uppercase tracking-[0.18em] text-accent-3 font-bold">Unidad III</p><h3 class="text-2xl font-bold mt-3 mb-3">Lettering 3D</h3><p class="text-text-secondary">Lettering vs tipografía, construcción de letras con splines, composición, materiales y estilo propio.</p></div>
+        <div class="card p-7 reveal"><p class="text-sm uppercase tracking-[0.18em] text-accent-3 font-bold">Unidad IV</p><h3 class="text-2xl font-bold mt-3 mb-3">Productos</h3><p class="text-text-secondary">Brief, referencias, blocking, polish, despiece, style frame y proyecto colaborativo de infografía animada.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide" data-slide="7">
+    <div class="gradient-mesh"><div class="blob" style="width:320px;height:320px;top:-80px;right:-70px;background:#2563eb;opacity:.08"></div><div class="blob" style="width:220px;height:220px;bottom:-40px;left:-50px;background:#fb923c;opacity:.07"></div></div>
+    <div class="content">
+      <div class="section-pill reveal">Productos</div>
+      <h2 class="reveal font-display text-[clamp(2rem,4vw,3rem)] font-bold mt-4">Evidencias que construiremos</h2>
+      <div class="grid grid-cols-2 gap-6 mt-8">
+        <div class="mini-card p-6 reveal"><h3 class="font-bold text-xl mb-3">1. Key Visual 3D</h3><p class="text-text-secondary">Pieza publicitaria con modelado, materiales, iluminación y criterio de dirección de arte.</p></div>
+        <div class="mini-card p-6 reveal"><h3 class="font-bold text-xl mb-3">2. Bodegón digital CGI</h3><p class="text-text-secondary">Composición de bodegón con intención conceptual, simulación física y shaders avanzados.</p></div>
+        <div class="mini-card p-6 reveal"><h3 class="font-bold text-xl mb-3">3. Lettering 3D</h3><p class="text-text-secondary">Construcción tridimensional de letras a partir de boceto, splines, geometría y composición final.</p></div>
+        <div class="mini-card p-6 reveal"><h3 class="font-bold text-xl mb-3">4. Proyecto colaborativo final</h3><p class="text-text-secondary">Infografía animada de producto publicitario con despiece, marca, slogan y exportación profesional.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide" data-slide="8">
+    <div class="gradient-mesh"><div class="blob" style="width:320px;height:320px;top:-70px;right:-60px;background:#f97316;opacity:.08"></div><div class="blob" style="width:230px;height:230px;bottom:-60px;left:-40px;background:#2563eb;opacity:.06"></div></div>
+    <div class="content">
+      <div class="section-pill reveal">Metodología</div>
+      <h2 class="reveal font-display text-[clamp(2rem,4vw,3rem)] font-bold mt-4">¿Cómo vamos a trabajar?</h2>
+      <div class="grid grid-cols-3 gap-6 mt-8">
+        <div class="card p-7 reveal"><h3 class="font-bold text-xl mb-3">Clase demostrativa</h3><p class="text-text-secondary">Explicación del flujo técnico, demostración guiada y resolución de dudas en laboratorio.</p></div>
+        <div class="card p-7 reveal"><h3 class="font-bold text-xl mb-3">Práctica aplicada</h3><p class="text-text-secondary">Ejercicios de modelado, shading y composición orientados a piezas publicitarias reales.</p></div>
+        <div class="card p-7 reveal"><h3 class="font-bold text-xl mb-3">Retroalimentación</h3><p class="text-text-secondary">Revisión constante de avances, coevaluación y mejora progresiva del proceso y del resultado.</p></div>
+      </div>
+      <div class="mini-card p-6 reveal mt-6"><p class="text-text-secondary"><strong>Importante:</strong> se promueve el uso de sketchbook, moodboards, búsqueda de referencias, tutoriales y recursos de autoaprendizaje como parte del trabajo independiente.</p></div>
+    </div>
+  </div>
+
+  <div class="slide" data-slide="9">
+    <div class="gradient-mesh"><div class="blob" style="width:320px;height:320px;top:-80px;right:-70px;background:#2563eb;opacity:.08"></div><div class="blob" style="width:220px;height:220px;bottom:-50px;left:-50px;background:#f97316;opacity:.06"></div></div>
+    <div class="content">
+      <div class="section-pill reveal">Evaluación</div>
+      <h2 class="reveal font-display text-[clamp(2rem,4vw,3rem)] font-bold mt-4">¿Cómo se calificará la asignatura?</h2>
+      <div class="grid grid-cols-3 gap-6 mt-8">
+        <div class="card p-7 reveal text-center"><p class="text-sm uppercase tracking-[0.18em] text-text-muted">Primer corte</p><div class="text-[3rem] font-extrabold text-accent-1 text-glow mt-2" data-count="100">0</div><p class="text-text-secondary mt-2">40 acumulativo + 60 parcial</p></div>
+        <div class="card p-7 reveal text-center"><p class="text-sm uppercase tracking-[0.18em] text-text-muted">Segundo corte</p><div class="text-[3rem] font-extrabold text-accent-3 mt-2" data-count="100">0</div><p class="text-text-secondary mt-2">40 acumulativo + 60 parcial</p></div>
+        <div class="card p-7 reveal text-center"><p class="text-sm uppercase tracking-[0.18em] text-text-muted">Tercer corte</p><div class="text-[3rem] font-extrabold text-accent-1 mt-2" data-count="100">0</div><p class="text-text-secondary mt-2">20 + 20 acumulativo + 60 proyecto final</p></div>
+      </div>
+      <div class="grid grid-cols-3 gap-6 mt-8">
+        <div class="mini-card p-6 reveal"><h3 class="font-bold text-xl mb-3">Asistencia</h3><p class="text-text-secondary">Debe cumplirse el 80% de asistencia por parcial para tener derecho a examen. La asistencia forma parte del saber ser y del desempeño profesional.</p></div>
+        <div class="mini-card p-6 reveal"><h3 class="font-bold text-xl mb-3">Criterios observados</h3><p class="text-text-secondary">Proceso, avance técnico, aplicación conceptual, presentación, orden, participación y capacidad de mejora.</p></div>
+        <div class="mini-card p-6 reveal"><h3 class="font-bold text-xl mb-3">Examen extraordinario</h3><p class="text-text-secondary">Esta asignatura no contempla examen extraordinario, por lo que el proceso ordinario y el proyecto final deben completarse en el período regular.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide" data-slide="10">
+    <div class="gradient-mesh"><div class="blob" style="width:320px;height:320px;top:-90px;right:-80px;background:#fb923c;opacity:.08"></div><div class="blob" style="width:220px;height:220px;bottom:-40px;left:-40px;background:#2563eb;opacity:.07"></div></div>
+    <div class="content">
+      <div class="section-pill reveal">Proyecto final</div>
+      <h2 class="reveal font-display text-[clamp(2rem,4vw,3rem)] font-bold mt-4">Infografía animada de producto publicitario</h2>
+      <div class="grid grid-cols-2 gap-8 mt-8 items-start">
+        <div class="card p-8 reveal">
+          <h3 class="text-2xl font-bold mb-4">¿Qué debe contener?</h3>
+          <ul class="space-y-3 text-text-secondary leading-relaxed">
+            <li>• Modelo 3D del producto sobre un stand digital.</li>
+            <li>• Animación básica de despiece o explicación de partes.</li>
+            <li>• Integración de marca y posible slogan.</li>
+            <li>• Salida visual apta para entorno virtual y medios digitales.</li>
+          </ul>
+        </div>
+        <div class="card p-8 reveal">
+          <h3 class="text-2xl font-bold mb-4">Especificaciones de entrega</h3>
+          <div class="space-y-5">
+            <div>
+              <div class="flex justify-between text-sm mb-2"><span class="font-semibold">Duración</span><span>5–8 segundos</span></div>
+              <div class="bar-track"><div class="bar-fill" data-width="72"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-sm mb-2"><span class="font-semibold">Resolución</span><span>Full HD / MP4</span></div>
+              <div class="bar-track"><div class="bar-fill" data-width="88"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-sm mb-2"><span class="font-semibold">Formatos extra</span><span>.OBJ y .FBX</span></div>
+              <div class="bar-track"><div class="bar-fill" data-width="76"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide" data-slide="11">
+    <div class="gradient-mesh"><div class="blob" style="width:340px;height:340px;top:-80px;right:-70px;background:#2563eb;opacity:.08"></div><div class="blob" style="width:220px;height:220px;bottom:-60px;left:-40px;background:#f97316;opacity:.07"></div></div>
+    <div class="content">
+      <div class="section-pill reveal">Herramientas</div>
+      <h2 class="reveal font-display text-[clamp(2rem,4vw,3rem)] font-bold mt-4">Software, recursos y hábitos recomendados</h2>
+      <div class="grid grid-cols-3 gap-6 mt-8">
+        <div class="card p-7 reveal"><div class="text-4xl mb-4">💻</div><h3 class="font-bold text-xl mb-3">Software principal</h3><p class="text-text-secondary">Cinema 4D como entorno de trabajo sugerido y motores de render compatibles para lograr piezas con calidad profesional.</p></div>
+        <div class="card p-7 reveal"><div class="text-4xl mb-4">📚</div><h3 class="font-bold text-xl mb-3">Recursos</h3><p class="text-text-secondary">Tutoriales, bibliografía, documentación técnica, referentes publicitarios, PureRef y canales especializados.</p></div>
+        <div class="card p-7 reveal"><div class="text-4xl mb-4">✍️</div><h3 class="font-bold text-xl mb-3">Buenas prácticas</h3><p class="text-text-secondary">Sketchbook, organización de archivos, trabajo por etapas, nomenclatura limpia y respaldo constante del proyecto.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide" data-slide="12">
+    <div class="gradient-mesh"><div class="blob" style="width:350px;height:350px;top:-80px;right:-80px;background:#f97316;opacity:.10"></div><div class="blob" style="width:260px;height:260px;bottom:-70px;left:-50px;background:#2563eb;opacity:.10"></div><div class="blob" style="width:180px;height:180px;top:45%;left:18%;background:#fb923c;opacity:.08"></div></div>
+    <canvas class="particle-canvas" style="position:absolute;inset:0;z-index:1;"></canvas>
+    <div class="content text-center">
+      <div class="reveal text-[82px] mb-4 animate-[float_3s_ease-in-out_infinite]">🚀</div>
+      <h2 class="reveal font-display text-[clamp(2.5rem,5vw,4.6rem)] font-black bg-linear-to-r from-accent-1 via-accent-3 to-accent-2 bg-clip-text text-transparent tracking-tight mb-5">Bienvenidos al taller</h2>
+      <p class="reveal mx-auto max-w-3xl text-[clamp(1rem,1.8vw,1.3rem)] text-text-secondary leading-relaxed">Este espacio está pensado para experimentar, construir criterio visual y producir imágenes 3D con valor profesional. La meta no es solo modelar mejor, sino diseñar mejor.</p>
+      <div class="reveal mt-8 inline-flex px-6 py-3 rounded-full bg-white/80 border border-slate-200 text-text-secondary">Primera meta: observar, proponer y producir con intención.</div>
+    </div>
+  </div>
+
+</div>
+<div class="nav-controls">
+  <button class="nav-btn" onclick="changeSlide(-1)">&#8249;</button>
+  <div class="slide-dots" id="dots"></div>
+  <button class="nav-btn" onclick="changeSlide(1)">&#8250;</button>
+  <span class="slide-counter" id="counter">1 / 12</span>
+</div>
+<script>
+let current = 1;
+const total = document.querySelectorAll('.slide').length;
+const dotsContainer = document.getElementById('dots');
+const counter = document.getElementById('counter');
+for (let i = 1; i <= total; i++) { const dot = document.createElement('div'); dot.className = 'dot' + (i === 1 ? ' active' : ''); dot.onclick = () => goToSlide(i); dotsContainer.appendChild(dot); }
+function goToSlide(n) { const prev = document.querySelector('.slide.active'); const next = document.querySelector(`.slide[data-slide="${n}"]`); if (prev) prev.classList.remove('active'); if (next) { next.classList.add('active'); animateSlide(next); } current = n; updateNav(); }
+function changeSlide(dir) { let next = current + dir; if (next < 1) next = total; if (next > total) next = 1; goToSlide(next); }
+function updateNav() { document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i + 1 === current)); counter.textContent = current + ' / ' + total; }
+document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); changeSlide(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); changeSlide(-1); } });
+let touchStartX = 0;
+document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+document.addEventListener('touchend', (e) => { const diff = touchStartX - e.changedTouches[0].clientX; if (Math.abs(diff) > 50) changeSlide(diff > 0 ? 1 : -1); });
+function animateSlide(slide) {
+  slide.querySelectorAll('.reveal').forEach((el, i) => {
+    el.style.transition = 'none'; el.style.opacity = '0'; el.style.transform = 'translateY(20px)'; el.offsetHeight;
+    const delay = i * 0.08;
+    el.style.transition = `opacity 0.35s ease ${delay}s, transform 0.35s ease ${delay}s`;
+    el.style.opacity = '1'; el.style.transform = 'translateY(0px)';
+  });
+  animateSlideEffects(slide);
+}
+function animateSlideEffects(slide) {
+  slide.querySelectorAll('[data-count]:not(.counted)').forEach(el => {
+    el.classList.add('counted'); const target = parseInt(el.dataset.count); let cur = 0; const step = target / 40;
+    const timer = setInterval(() => { cur += step; if (cur >= target) { cur = target; clearInterval(timer); } el.textContent = Math.round(cur).toLocaleString(); }, 30);
+  });
+  slide.querySelectorAll('.bar-fill:not(.fill-init)').forEach((bar, i) => { bar.classList.add('fill-init'); bar.style.width = '0%'; bar.style.transition = `width 0.6s ease ${i * 0.08}s`; bar.offsetHeight; bar.style.width = bar.dataset.width + '%'; });
+}
+document.addEventListener('mousemove', (e) => {
+  const spotlight = document.querySelector('.mouse-spotlight');
+  if (spotlight) spotlight.style.background = `radial-gradient(600px circle at ${e.clientX}px ${e.clientY}px, rgba(249,115,22,0.05), transparent 40%)`;
+});
+window.initParticles = function(canvas, options) {
+  if (!canvas) return; const ctx = canvas.getContext('2d'); canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
+  const interactive = options.interactive !== false; const count = options.count || (interactive ? 55 : 18); let mx = -1000, my = -1000;
+  const particles = Array.from({ length: count }, () => ({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, size: Math.random() * 2.5 + 0.8, alpha: Math.random() * 0.25 + 0.08 }));
+  if (interactive) { canvas.addEventListener('mousemove', (e) => { const rect = canvas.getBoundingClientRect(); mx = e.clientX - rect.left; my = e.clientY - rect.top; }); canvas.addEventListener('mouseleave', () => { mx = -1000; my = -1000; }); }
+  (function animate() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p => {
+      if (interactive) { const dx = p.x - mx, dy = p.y - my, dist = Math.sqrt(dx * dx + dy * dy); if (dist < 120 && dist > 0) { const force = (120 - dist) / 120 * 2; p.vx += (dx / dist) * force * 0.08; p.vy += (dy / dist) * force * 0.08; } }
+      p.vx *= 0.98; p.vy *= 0.98; p.x += p.vx; p.y += p.vy; if (p.x < 0) p.x = canvas.width; if (p.x > canvas.width) p.x = 0; if (p.y < 0) p.y = canvas.height; if (p.y > canvas.height) p.y = 0;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fillStyle = `rgba(249,115,22,${p.alpha})`; ctx.fill();
+    }); requestAnimationFrame(animate);
+  })();
+};
+document.querySelectorAll('.particle-canvas').forEach(c => window.initParticles(c, { interactive: true, count: 50 }));
+document.querySelectorAll('.particle-canvas-ambient').forEach(c => window.initParticles(c, { interactive: false, count: 18 }));
+try { animateSlide(document.querySelector('.slide.active')); } catch(e) {}
+</script>
+</body>
+</html>
